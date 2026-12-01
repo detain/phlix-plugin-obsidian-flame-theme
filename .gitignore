@@ -27,6 +27,7 @@ Thumbs.db
 # an oversight.
 
 # Testing
+/.phpunit.cache/
 .phpunit.result.cache
 coverage/
 
