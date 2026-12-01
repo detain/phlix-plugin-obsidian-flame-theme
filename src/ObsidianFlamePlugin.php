@@ -51,7 +51,7 @@ final class ObsidianFlamePlugin implements LifecycleInterface, ThemeSourceInterf
     /**
      * A theme plugin subscribes to no events.
      *
-     * @return array<class-string, string> Always empty.
+     * @return array<class-string, string|callable> Always empty.
      */
     public function subscribedEvents(): array
     {
