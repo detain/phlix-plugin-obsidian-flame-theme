@@ -41,6 +41,15 @@ use Phlix\ObsidianFlame\ObsidianFlamePlugin;
  *     staying under --text-subtle (5.44 on --surface-2) so the ramp keeps
  *     four distinct levels. --surface-3 carries no faint text in the shipped
  *     flows and keeps only the ramp-order law (law 3) [R-THEME-OBSIDIAN-FLAME-01].
+ *  5. The accent-ink pair is bound by role, completing the verified token key
+ *     set [phlix-themes-007]: --accent-text is the accent AS foreground ink
+ *     (ui sites paint `color: var(--accent-text)` on the elevation stack), so
+ *     it follows the arctic body/ink-sweep shape — AA (>= 4.5:1) against
+ *     every ground; the shipped #ffe4d6 is tightest at 12.95:1 on --surface-3.
+ *     --text-on-accent is the ink carried BY the solid --accent fill, never
+ *     painted onto the stack — it equals --bg (#08070a), so a ground sweep
+ *     would measure 1.00:1 and mis-convict it; it is pinned AA against
+ *     --accent instead, where the shipped pair measures 7.09:1.
  */
 #[CoversClass(ObsidianFlamePlugin::class)]
 final class TokenContrastTest extends TestCase
@@ -302,5 +311,56 @@ final class TokenContrastTest extends TestCase
             '--surface-2' => $this->rgbOf($tokens, '--surface-2'),
             'modal input composite' => $this->modalInputGround($tokens),
         ]);
+    }
+
+    #[Test]
+    public function testAccentTextMeetsAaAsForegroundInkOnEveryGround(): void
+    {
+        // phlix-themes-007: the shipped token key set was verified without
+        // --accent-text. It is the accent used AS foreground text/icon — the
+        // ui sites painting `color: var(--accent-text)` sit on the elevation
+        // stack — so it takes the arctic body/ink-sweep shape (arctic-jade
+        // TokenContrastTest::testBodyAndAccentInksMeetAaOnEveryGround): AA on
+        // every ground it can be painted onto, via this file's composite
+        // helpers rather than a duplicated ratio table.
+        $tokens = $this->tokens();
+        $ink = $this->rgbOf($tokens, '--accent-text');
+
+        foreach (self::GROUNDS as $groundName) {
+            $ratio = $this->contrast($ink, $this->rgbOf($tokens, $groundName));
+            $this->assertGreaterThanOrEqual(
+                self::BODY_TEXT_MIN,
+                $ratio,
+                sprintf(
+                    '--accent-text over %s is %.2f:1 — below the 4.5:1 AA body-text minimum',
+                    $groundName,
+                    $ratio
+                )
+            );
+        }
+    }
+
+    #[Test]
+    public function testTextOnAccentMeetsAaAsInkOnTheAccentFill(): void
+    {
+        // phlix-themes-007, paired half: --text-on-accent is the ink carried
+        // BY the solid --accent fill (buttons, badges), not an elevation-
+        // stack role — it equals --bg (#08070a), so sweeping it against the
+        // grounds would measure 1.00:1 and mis-convict a clean palette.
+        // Pinned AA against --accent, the ground it is actually painted on.
+        $tokens = $this->tokens();
+        $ratio = $this->contrast(
+            $this->rgbOf($tokens, '--text-on-accent'),
+            $this->rgbOf($tokens, '--accent')
+        );
+
+        $this->assertGreaterThanOrEqual(
+            self::BODY_TEXT_MIN,
+            $ratio,
+            sprintf(
+                '--text-on-accent on --accent is %.2f:1 — below the 4.5:1 AA body-text minimum',
+                $ratio
+            )
+        );
     }
 }
