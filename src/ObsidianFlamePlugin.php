@@ -121,7 +121,19 @@ final class ObsidianFlamePlugin implements LifecycleInterface, ThemeSourceInterf
                     '--text-faint' => '#8b817c',
                     '--text-on-accent' => '#08070a',
 
-                    // Borders.
+                    // Borders — obsidian hairlines; boundary law carried by the
+                    // contrast twin tests/TokenContrastTest.php [S-themes-22].
+                    // Measured on the seven graded grounds, --border sits
+                    // 1.02..1.31:1 and --border-strong 1.32..1.69:1 — below WCAG 1.4.11's
+                    // 3:1 non-text floor on every ground. phlix-ui paints the
+                    // tiers as elevation seams (var(--border) rules,
+                    // var(--border-strong) card and menu outlines) while its
+                    // src/tokens/contrast.test.ts designates --border* as
+                    // decoration; this palette keeps the hairline posture, the
+                    // ramp stays strict (subtle < border < strong), and every
+                    // sub-floor pair is stated as BOUNDARY_DEBT in the twin —
+                    // an owner-gated 3:1 lift of --border-strong reddens that
+                    // debt law into positive law the moment it lands.
                     '--border' => '#2a2328',
                     '--border-subtle' => '#1a161a',
                     '--border-strong' => '#3d353b',
