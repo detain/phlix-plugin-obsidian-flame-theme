@@ -409,7 +409,13 @@ final class TokenContrastTest extends TestCase
                             $documented,
                             $ratio,
                             0.02,
-                            sprintf('Theme %s: the documented hairline ratio for %s on %s drifted from %.2f', $id, $role, $name, $documented)
+                            sprintf(
+                                'Theme %s: the documented hairline ratio for %s on %s drifted from %.2f',
+                                $id,
+                                $role,
+                                $name,
+                                $documented
+                            )
                         );
 
                         continue;
@@ -418,7 +424,16 @@ final class TokenContrastTest extends TestCase
                     $this->assertGreaterThanOrEqual(
                         self::NON_TEXT_RATIO,
                         $ratio,
-                        sprintf('Theme %s: %s %s on %s (%s) is %.2f:1 — below the 3:1 non-text floor and not stated as debt', $id, $role, $tokens[$role], $name, $ground, $ratio)
+                        sprintf(
+                            'Theme %s: %s %s on %s (%s) is %.2f:1 — below '
+                            . 'the 3:1 non-text floor and not stated as debt',
+                            $id,
+                            $role,
+                            $tokens[$role],
+                            $name,
+                            $ground,
+                            $ratio
+                        )
                     );
                 }
             }
@@ -439,12 +454,22 @@ final class TokenContrastTest extends TestCase
             $this->assertLessThan(
                 $border,
                 $subtle,
-                sprintf('Theme %s: --border-subtle %s is not dimmer than --border %s', $id, $tokens['--border-subtle'], $tokens['--border'])
+                sprintf(
+                    'Theme %s: --border-subtle %s is not dimmer than --border %s',
+                    $id,
+                    $tokens['--border-subtle'],
+                    $tokens['--border']
+                )
             );
             $this->assertLessThan(
                 $strong,
                 $border,
-                sprintf('Theme %s: --border %s is not dimmer than --border-strong %s', $id, $tokens['--border'], $tokens['--border-strong'])
+                sprintf(
+                    'Theme %s: --border %s is not dimmer than --border-strong %s',
+                    $id,
+                    $tokens['--border'],
+                    $tokens['--border-strong']
+                )
             );
         }
     }
@@ -459,7 +484,12 @@ final class TokenContrastTest extends TestCase
             $this->assertSame(
                 $tokens['--border'],
                 $tokens['--color-border'],
-                sprintf('Theme %s: --color-border %s no longer mirrors --border %s', $id, $tokens['--color-border'], $tokens['--border'])
+                sprintf(
+                    'Theme %s: --color-border %s no longer mirrors --border %s',
+                    $id,
+                    $tokens['--color-border'],
+                    $tokens['--border']
+                )
             );
         }
     }
