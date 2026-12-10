@@ -143,7 +143,8 @@ final class ObsidianFlamePluginTest extends TestCase
     public function testSubscribedEventsReturnsEmptyArray(): void
     {
         $events = $this->plugin->subscribedEvents();
-        $this->assertEmpty($events);
+        // Family standard [S-themes-19]: the empty map is pinned EXACTLY.
+        $this->assertSame([], $events);
     }
 
     /**
@@ -261,5 +262,170 @@ final class ObsidianFlamePluginTest extends TestCase
         // UpdateAvailableBanner), and left unset it inherited midnight's
         // #a99d8c instead of this theme's --text-muted.
         $this->assertSame(array_keys(self::LEGACY_ALIAS_PAIRS), $aliases);
+    }
+
+    /**
+     * [S-themes-19, finding phlix-themes-025] README <-> providedThemes()
+     * drift guard: the README palette is the user-facing colour contract, so
+     * every colour it documents must exist in a shipped payload. Table rows
+     * pairing a backticked `--token` cell with a backticked colour are bound
+     * to that token (PAIR law); label-form rows bind their first lone-colour
+     * cell to ANY payload value (MEMBERSHIP law); token-led bullets and
+     * `--...` prose lines pair each token with its first following colour,
+     * and a colour leading a token-free line is membership-checked (the rest
+     * of such a line is scoping prose and never parsed). Every other column
+     * is documentation prose and deliberately untouched. Each shipped theme
+     * id and every `--color-*` token name must appear in the README text.
+     * The count floors are the coverage measured 2026-12-10: additions to
+     * the palette tables stay free, deletions go loud.
+     */
+    #[Test]
+    public function testTheReadmePaletteMatchesTheShippedPayload(): void
+    {
+        $path = __DIR__ . '/../README.md';
+        $this->assertFileExists($path);
+        $readme = (string) file_get_contents($path);
+
+        $tokenValues = [];
+        $allValues = [];
+        foreach ($this->plugin->providedThemes() as $payload) {
+            $id = (string) ($payload['id'] ?? '?');
+            $this->assertStringContainsString(
+                $id,
+                $readme,
+                "Theme id {$id} is not named in the README."
+            );
+            foreach ((array) ($payload['tokens'] ?? []) as $key => $value) {
+                $token = strtolower((string) $key);
+                $colour = strtolower((string) $value);
+                $tokenValues[$token][$colour] = true;
+                $allValues[$colour] = true;
+            }
+        }
+
+        $colourPattern = '(?:#[0-9a-fA-F]{3,8}|rgba\([0-9.,\s]*\)'
+            . '|hsla\([0-9.,%\s]*\)|[01]\.\d+)';
+        $failures = [];
+        $pairs = 0;
+        $memberships = 0;
+
+        $scanInline = static function (string $line) use (
+            &$pairs,
+            &$memberships,
+            &$failures,
+            $colourPattern,
+            $tokenValues,
+            $allValues
+        ): void {
+            $cellPattern = '/`(--[a-z0-9-]+)`|`(' . $colourPattern . ')`/';
+            if (preg_match_all($cellPattern, $line, $cells, PREG_SET_ORDER) < 1) {
+                return;
+            }
+
+            $pending = null;
+            $sawToken = false;
+            foreach ($cells as $cell) {
+                if (($cell[1] ?? '') !== '') {
+                    $pending = strtolower($cell[1]);
+                    $sawToken = true;
+                } elseif (($cell[2] ?? '') !== '') {
+                    $value = strtolower($cell[2]);
+                    if ($pending !== null) {
+                        if (!isset($tokenValues[$pending][$value])) {
+                            $failures[] = "line pairs {$pending} with {$value},"
+                                . ' which no shipped payload sets for it';
+                        }
+                        ++$pairs;
+                        $pending = null;
+                    } elseif (!$sawToken) {
+                        if (!isset($allValues[$value])) {
+                            $failures[] = "line documents {$value},"
+                                . ' which no shipped payload sets';
+                        }
+                        ++$memberships;
+                        return;
+                    }
+                }
+            }
+        };
+
+        foreach (explode("\n", $readme) as $line) {
+            $trimmed = trim($line);
+            if (str_starts_with($trimmed, '|')) {
+                $cells = array_map('trim', explode('|', $trimmed));
+                $cellCount = count($cells);
+                $paired = false;
+                for ($i = 0; $i + 1 < $cellCount; ++$i) {
+                    $tokenPattern = '/^`--[a-z0-9-]+`$/';
+                    $valuePattern = '/`(' . $colourPattern . ')`/';
+                    if (
+                        preg_match($tokenPattern, $cells[$i]) === 1
+                        && preg_match($valuePattern, $cells[$i + 1], $hit) === 1
+                    ) {
+                        $token = strtolower(trim($cells[$i], '`'));
+                        $value = strtolower($hit[1]);
+                        if (!isset($tokenValues[$token][$value])) {
+                            $failures[] = "table row pairs {$token} with {$value},"
+                                . ' which no shipped payload sets for it';
+                        }
+                        ++$pairs;
+                        $paired = true;
+                        break;
+                    }
+                }
+                if (!$paired) {
+                    for ($i = 1; $i < $cellCount; ++$i) {
+                        $lonePattern = '/^`(' . $colourPattern . ')`$/';
+                        if (preg_match($lonePattern, $cells[$i], $hit) === 1) {
+                            $value = strtolower($hit[1]);
+                            if (!isset($allValues[$value])) {
+                                $failures[] = "table row documents {$value},"
+                                    . ' which no shipped payload sets';
+                            }
+                            ++$memberships;
+                            break;
+                        }
+                    }
+                }
+            } elseif (
+                str_starts_with($trimmed, '- ')
+                || str_starts_with($trimmed, '* ')
+                || str_starts_with($trimmed, '`--')
+            ) {
+                $scanInline($trimmed);
+            }
+        }
+
+        foreach (array_keys($tokenValues) as $token) {
+            if (str_starts_with($token, '--color-')) {
+                $this->assertStringContainsString(
+                    $token,
+                    $readme,
+                    "Shipped alias token {$token} is not named in the README."
+                );
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $failures,
+            "README palette drifted from providedThemes():\n  - "
+                . implode("\n  - ", $failures)
+        );
+
+        $this->assertGreaterThanOrEqual(
+            3,
+            $pairs,
+            'README paired-value coverage fell below the measured floor'
+                . ' (3): silently dropping palette rows is what this'
+                . ' guard exists to catch.'
+        );
+        $this->assertGreaterThanOrEqual(
+            23,
+            $memberships,
+            'README membership coverage fell below the measured floor'
+                . ' (23): silently dropping palette values is what this'
+                . ' guard exists to catch.'
+        );
     }
 }
