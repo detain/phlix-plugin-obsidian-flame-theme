@@ -4,7 +4,7 @@ A dark UI theme plugin for Phlix with ember orange accents against deep obsidian
 
 ## Overview
 
-Obsidian Flame extends the built-in `midnight` theme, layering a rich obsidian palette over the base's status colors and semantic tokens. The theme features a deep obsidian background with warm ember orange accents that create a distinctive, atmospheric visual experience.
+Obsidian Flame extends the built-in `midnight` theme, layering a rich obsidian palette over the base's semantic tokens. Of the status colors only the error ink is re-inked, because midnight's red collides with the ember accent (see Status Colors below). The theme features a deep obsidian background with warm ember orange accents that create a distinctive, atmospheric visual experience.
 
 ## Color Palette
 
@@ -18,6 +18,18 @@ Obsidian Flame extends the built-in `midnight` theme, layering a rich obsidian p
   icons on the dark grounds; AA ≥4.5:1 there, measured 16.57:1 on `--bg`). Not
   the ink on accent fills — that is `--text-on-accent` (the inverse roles,
   family-cohort confusion guard).
+
+### Status Colors
+- **Error**: `#ef5365` — re-inked crimson: midnight's inherited red sat 13.3
+  degrees from the ember accent and read as an accent chip (themes-032,
+  [S-themes-23]); the pair now measures 1.215:1 at a 23.0-degree gap
+- **Error Background**: `rgba(239, 83, 101, 0.16)` — chip tint, re-hued to
+  follow the new ink at the base's 0.16 alpha
+- The success, warning and info roles are inherited from midnight unchanged.
+  All three clear the 4.5:1 AA floor on every ground and chip the ui paints
+  (worst ground: success 6.95, warning 7.28, info 6.04), and `--info` sits
+  174.3 degrees from the accent, so no collision is possible.
+  `tests/TokenContrastTest.php` re-checks every role on every run.
 
 ### Background & Surface
 - **Background**: `#08070a` — deep obsidian black
@@ -163,8 +175,10 @@ than this theme's muted ink. The 12 zero-consumer aliases
 `--color-text-subtle`, `--color-border-subtle`, `--color-{error,success,
 warning,info}-bg`) are omitted on purpose — nothing in the shipped SPA reads
 them. If you fork this theme, keep the habit: only add an alias you can point
-at a real `var()` consumer. (Status tokens are inherited whole from
-`midnight`, pairs included, so their four live aliases need no copy here.)
+at a real `var()` consumer. Of the status roles only --error needed a
+re-ink [S-themes-23]; the rest stay inherited from `midnight`. The four live
+status aliases are still not shipped here: they resolve through the base's
+`var()` definitions, so they follow the re-inked hex automatically.)
 
 ## Development
 

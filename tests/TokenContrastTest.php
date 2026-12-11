@@ -106,7 +106,7 @@ final class TokenContrastTest extends TestCase
      * @var array<string, int>
      */
     private const TOKEN_COUNTS = [
-        'obsidian-flame' => 29,
+        'obsidian-flame' => 31,
     ];
 
     /**
@@ -158,6 +158,48 @@ final class TokenContrastTest extends TestCase
             '--surface-glass-strong on --bg' => ['--border' => 1.31, '--border-strong' => 1.69],
             'input fill on --bg' => ['--border' => 1.26, '--border-strong' => 1.63],
         ],
+    ];
+
+    /**
+     * Status-vs-accent separation floors [S-themes-23]. Provenance: jade's
+     * N1 law measured its shipped success/accent exemplar at 1.168:1 and
+     * 21.3 degrees, setting the family floor at 1.15:1 pair contrast and a
+     * 15-degree circular hue gap. Obsidian's themes-032 collision: the
+     * inherited --error #ef5e57 sat 13.3 degrees from the ember accent
+     * (#ff6b35), far enough in luminance (1.156:1) to pass contrast alone
+     * — precisely the same-hue-chip failure the hue axis exists to catch.
+     */
+    private const STATUS_ACCENT_MIN_RATIO = 1.15;
+    private const STATUS_ACCENT_MIN_HUE_DEG = 15.0;
+
+    /** Roles the separation criteria sweep, per themes-032. */
+    private const STATUS_SEPARATION_ROLES = ['--success', '--warning', '--error'];
+
+    /** Roles the ground/chip AA sweep covers — all four status inks. */
+    private const STATUS_READABILITY_ROLES = ['--success', '--warning', '--error', '--info'];
+
+    /**
+     * Midnight's status inks — the values a theme inherits when it ships no
+     * override. Snapshot of phlix-tokens/src/css/colors.css, midnight block
+     * (lines 201-204 as vendored 2026-12-10). Like the boundary twin's
+     * STATED_NOT_PINNED carve-out this constant is stated-not-pinned: if the
+     * base ever re-inks a role, this copy must be re-derived and the palette
+     * re-decided — the law below fails loudly on inherited values it never
+     * sanctioned, so the snapshot can never silently paper over drift.
+     */
+    private const INHERITED_MIDNIGHT_STATUS = [
+        '--success' => '#61c073',
+        '--warning' => '#e8a33d',
+        '--error' => '#ef5e57',
+        '--info' => '#5aa9d6',
+    ];
+
+    /** Midnight's status chip tints — same snapshot, same drift duty. */
+    private const INHERITED_MIDNIGHT_STATUS_BG = [
+        '--success-bg' => 'rgba(97, 192, 115, 0.16)',
+        '--warning-bg' => 'rgba(232, 163, 61, 0.16)',
+        '--error-bg' => 'rgba(239, 94, 87, 0.16)',
+        '--info-bg' => 'rgba(90, 169, 214, 0.16)',
     ];
 
 
@@ -553,6 +595,113 @@ final class TokenContrastTest extends TestCase
     }
 
     /**
+     * S-themes-23 (finding themes-032): the collision law jade proved for
+     * --success generalized to every status ink this ember identity can
+     * collide with.
+     *
+     * A status ink at near-equal luminance AND near-equal hue of --accent
+     * reads as an accent chip, and contrast alone cannot separate two
+     * same-hue lights — jade's N1 criterion (pair contrast >= 1.15 and
+     * circular hue separation >= 15 degrees, exemplar 1.168:1 / 21.3°)
+     * binds --success/--warning/--error, the warm/green families theme
+     * accents in this line rotate through. --info is exempt from the
+     * separation axes by measured construction: its 201.8° sky hue sits
+     * 174.3° from even this theme's 16° ember accent, so an
+     * equal-luminance/same-hue collision is impossible; it is still swept
+     * for ground/chip readability like every other role.
+     *
+     * Roles this theme does not ship are checked against the inherited
+     * midnight snapshot above, so the law binds the whole status ramp, not
+     * just the overrides — which is how themes-032's un-overridden --error
+     * (13.3° gap) gets caught here instead of silently inheriting.
+     */
+    #[Test]
+    public function testStatusInksStayDistinguishableFromTheAccentAndMeetAaOnTheirGrounds(): void
+    {
+        foreach ($this->themeTokens() as $tokens) {
+            $accent = $tokens['--accent'];
+            $accentHue = $this->hue($accent);
+
+            foreach (self::STATUS_SEPARATION_ROLES as $role) {
+                $ink = $tokens[$role] ?? self::INHERITED_MIDNIGHT_STATUS[$role];
+
+                $pairRatio = $this->contrastRatio($ink, $accent);
+                $this->assertGreaterThanOrEqual(
+                    self::STATUS_ACCENT_MIN_RATIO,
+                    $pairRatio,
+                    sprintf(
+                        '%s %s vs --accent %s is %.3f:1 — status reads as an accent chip'
+                        . ' below the %.2f:1 separation floor (themes-032: the un-cured'
+                        . ' #ef5e57 measured 1.156:1 here)',
+                        $role,
+                        $ink,
+                        $accent,
+                        $pairRatio,
+                        self::STATUS_ACCENT_MIN_RATIO
+                    )
+                );
+
+                $hueGap = $this->circularHueGap($this->hue($ink), $accentHue);
+                $this->assertGreaterThanOrEqual(
+                    self::STATUS_ACCENT_MIN_HUE_DEG,
+                    $hueGap,
+                    sprintf(
+                        '%s %s sits %.1f degrees from --accent %s — below the %.0f deg hue'
+                        . ' separation floor; the raw-difference law would inflate'
+                        . ' wrap-around pairs, the circular gap cannot',
+                        $role,
+                        $ink,
+                        $hueGap,
+                        $accent,
+                        self::STATUS_ACCENT_MIN_HUE_DEG
+                    )
+                );
+            }
+
+            foreach (self::STATUS_READABILITY_ROLES as $role) {
+                $ink = $tokens[$role] ?? self::INHERITED_MIDNIGHT_STATUS[$role];
+
+                foreach ($this->grounds($tokens) as $name => $ground) {
+                    $ratio = $this->contrastRatio($ink, $ground);
+                    $this->assertGreaterThanOrEqual(
+                        self::AA_TEXT_RATIO,
+                        $ratio,
+                        sprintf(
+                            '%s %s on %s (%s) is %.2f:1 — below the 4.5:1 AA floor',
+                            $role,
+                            $ink,
+                            $name,
+                            $ground,
+                            $ratio
+                        )
+                    );
+                }
+
+                $chipTint = $tokens[$role . '-bg'] ?? self::INHERITED_MIDNIGHT_STATUS_BG[$role . '-bg'];
+                $chipAlpha = $this->parseRgba($chipTint);
+                foreach (['--bg', '--surface'] as $under) {
+                    $chip = $this->toHex($this->compositeOver($chipAlpha, $this->parseHex($tokens[$under])));
+                    $ratio = $this->contrastRatio($ink, $chip);
+                    $this->assertGreaterThanOrEqual(
+                        self::AA_TEXT_RATIO,
+                        $ratio,
+                        sprintf(
+                            '%s %s on the %s chip composited over %s (%s) is %.2f:1'
+                            . ' — below the 4.5:1 AA floor',
+                            $role,
+                            $ink,
+                            $role . '-bg',
+                            $under,
+                            $chip,
+                            $ratio
+                        )
+                    );
+                }
+            }
+        }
+    }
+
+    /**
      * Effective tokens per theme id: the raw payload with its in-payload
      * extends chain merged (later themes override their base).
      *
@@ -717,5 +866,44 @@ final class TokenContrastTest extends TestCase
         }
 
         return [(int) hexdec($matches[1]), (int) hexdec($matches[2]), (int) hexdec($matches[3])];
+    }
+
+    /**
+     * Shortest arc between two hue angles — hues live on a circle, so a
+     * 353-degree crimson and a 16-degree ember are 23 degrees apart, never
+     * the 337 the raw difference reports.
+     */
+    private function circularHueGap(float $first, float $second): float
+    {
+        $raw = abs($first - $second);
+
+        return min($raw, 360.0 - $raw);
+    }
+
+    /**
+     * HSL hue in degrees of a #rrggbb hex — the perceptual partner to the
+     * WCAG luminance math, used by the status separation law (contrast alone
+     * cannot separate two same-hue lights of similar luminance).
+     */
+    private function hue(string $hex): float
+    {
+        [$r, $g, $b] = $this->parseHex($hex);
+        $rn = $r / 255;
+        $gn = $g / 255;
+        $bn = $b / 255;
+        $max = max($rn, $gn, $bn);
+        $min = min($rn, $gn, $bn);
+        $delta = $max - $min;
+        if ($delta == 0.0) {
+            return 0.0;
+        }
+
+        $hue = match (true) {
+            $max === $rn => 60.0 * fmod((($gn - $bn) / $delta), 6.0),
+            $max === $gn => 60.0 * ((($bn - $rn) / $delta) + 2.0),
+            default => 60.0 * ((($rn - $gn) / $delta) + 4.0),
+        };
+
+        return $hue < 0.0 ? $hue + 360.0 : $hue;
     }
 }

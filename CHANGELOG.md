@@ -7,6 +7,29 @@ sample theme is the reference holder of this history surface — so every later
 change in this repo has a readable home beyond the git log.
 
 ## [Unreleased]
+### S-themes-23 — Status-vs-accent parity law; --error re-inked off the ember collision (2026-12-10)
+
+Owner ruling option A (cure the values). Finding themes-032 named this theme's
+inherited --error #ef5e57: 13.3 degrees of hue from the ember accent #ff6b35
+at 1.156:1 — inside the collision cone jade's N1 law defines (a status ink at
+near-equal hue and comparable luminance of --accent reads as an accent chip).
+The payload now ships --error #ef5365 and its matching 0.16 chip tint: the
+crimson travel stays in the red family (9.7 degrees further from midnight's
+salmon, Y 0.2704 -> 0.2548) and measures 1.215:1 / 23.0 degrees against the
+floor pair 1.15:1 / 15 degrees with the margin rule (achieved >= floor +
+0.10 x (achieved - collision): ratio target 1.1494, gap target 15.19 — both
+cleared); AA holds on all seven grounds (tightest 4.56 on --surface-3) and on
+the chip (5.00 over --bg, 4.65 over --surface). tests/TokenContrastTest.php
+gains the generalized status law (pair contrast + circular hue gap on
+--success/--warning/--error, effective-ink resolution against a stated-not-
+pinned midnight snapshot, and the four-role ground/chip AA sweep; --info is
+readability-only by measured construction — 174.3 degrees from the accent,
+collision impossible), plus the hue()/circularHueGap() helpers ported from
+jade's twin. TOKEN_COUNTS re-pinned 29 -> 31 from the measured red. README:
+Status Colors section added; the "status tokens are inherited whole" alias
+prose updated to the re-inked truth. The shipped --color-text-secondary
+override [S-themes-03] is untouched.
+
 ### S-themes-19 — Dead-alias law, README palette drift guard, lifecycle standard (2026-12-10)
 
 Family test laws ported per S-themes-19. (1) Dead colour-alias law — shipped

@@ -20,7 +20,9 @@ use Psr\Container\ContainerInterface;
  *
  * A dark theme with ember orange accents against deep obsidian backgrounds.
  * Extends the built-in `midnight` theme, layering the obsidian palette over
- * the base's status colors and semantic tokens.
+ * the base's semantic tokens; among the status colors only --error and
+ * --error-bg are re-inked (the themes-032 accent collision), while the
+ * success/warning/info roles stay inherited from midnight.
  *
  * @package Phlix\ObsidianFlame
  * @since 1.0.0
@@ -90,6 +92,22 @@ final class ObsidianFlamePlugin implements LifecycleInterface, ThemeSourceInterf
                     // the old 0.45 sat at 2.20 — focus was barely perceivable.
                     '--accent-ring' => 'rgba(255, 107, 53, 0.65)',
                     '--accent-text' => '#ffe4d6',
+
+                    // Status ink — the ember accent collides with midnight's
+                    // inherited red, so --error is re-inked [S-themes-23,
+                    // finding themes-032]: #ef5e57 sat 13.3 degrees from the
+                    // 16-degree accent at a near-equal luminance (Y 0.2704
+                    // vs 0.3203), 1.156:1 — a status that reads as an accent
+                    // chip. #ef5365 travels 9.7 degrees further crimson
+                    // inside the same red family (Y 0.2548, delta −0.0156)
+                    // for a 1.215:1 pair and a 23.0-degree gap, clears AA on
+                    // all seven grounds (tightest 4.56 on --surface-3) and on
+                    // its chip (5.00 over --bg, 4.65 over --surface); the
+                    // 0.16 tint follows the new ink. --success, --warning and
+                    // --info stay inherited — the contrast twin re-checks
+                    // every role on every run.
+                    '--error' => '#ef5365',
+                    '--error-bg' => 'rgba(239, 83, 101, 0.16)',
 
                     // Background + elevation stack.
                     '--bg' => '#08070a',
