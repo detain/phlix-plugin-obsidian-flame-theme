@@ -289,7 +289,7 @@ final class ObsidianFlamePluginTest extends TestCase
         $tokenValues = [];
         $allValues = [];
         foreach ($this->plugin->providedThemes() as $payload) {
-            $id = (string) ($payload['id'] ?? '?');
+            $id = self::textOf($payload['id'] ?? '?');
             $this->assertStringContainsString(
                 $id,
                 $readme,
@@ -297,7 +297,7 @@ final class ObsidianFlamePluginTest extends TestCase
             );
             foreach ((array) ($payload['tokens'] ?? []) as $key => $value) {
                 $token = strtolower((string) $key);
-                $colour = strtolower((string) $value);
+                $colour = strtolower(self::textOf($value));
                 $tokenValues[$token][$colour] = true;
                 $allValues[$colour] = true;
             }
@@ -426,6 +426,34 @@ final class ObsidianFlamePluginTest extends TestCase
             'README membership coverage fell below the measured floor'
                 . ' (23): silently dropping palette values is what this'
                 . ' guard exists to catch.'
+        );
+    }
+
+    /**
+     * Renders a mixed theme-payload slot exactly as the historical
+     * `(string)` cast did for every value the live payloads carry:
+     * strings pass through, null renders as the empty string, and
+     * int|float|bool coerce as before. Array and object slots never
+     * occur in a theme payload — where the cast silently degraded
+     * them ("Array" plus a warning) or threw an Error, this fails
+     * loud so structural drift cannot masquerade as plain text.
+     */
+    private static function textOf(mixed $value): string
+    {
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if ($value === null) {
+            return '';
+        }
+
+        if (is_scalar($value)) {
+            return (string) $value;
+        }
+
+        throw new \InvalidArgumentException(
+            'Theme payload slot must be a string or scalar; got ' . get_debug_type($value) . '.'
         );
     }
 }
