@@ -26,7 +26,12 @@ use RuntimeException;
  *
  *  - `--accent-text` is the accent color AS foreground text/icon — it must
  *    reach AA (>= 4.5:1) on every ground. The ink-on-fill role is
- *    `--text-on-accent`, pinned against `--accent`.
+ *    `--text-on-accent`, pinned against `--accent`. AA alone is not enough
+ *    for the emphasis tier: it must also stay separable from `--text` for a
+ *    deuteranopic reader, measured as CIE76 deltaE in CIELAB under a
+ *    Machado (2009) severity-1.0 deutan projection, floor 20 [S-themes-008,
+ *    finding themes-027] — a near-white tint that differs from body text by
+ *    hue only collapses under that projection.
  *  - `--text-subtle` carries form placeholders and hints (ui Input.vue
  *    `::placeholder`, Combobox, CommandPalette, labels/metadata) — body-text
  *    tier, so it must reach AA (>= 4.5:1) on every ground too.
@@ -44,9 +49,18 @@ use RuntimeException;
  *    that makes it pass REDDENS the exclusion test and forces the carve-out
  *    to be retired instead of silently kept.
  *  - The body ramp (`--text`, `--text-muted`) and the accent ramp used as
- *    foreground (`--accent`, `--accent-hover`, `--accent-active`) hold AA on
- *    every shipped ground — every ink the theme itself ships, asserted as
- *    luminance math rather than transcribed ratios.
+ *    foreground (`--accent`, `--accent-hover`) hold AA on every shipped
+ *    ground — every ink the theme itself ships, asserted as luminance math
+ *    rather than transcribed ratios. `--accent-active` is graded as a FILL
+ *    instead: phlix-ui consumes it in exactly one rule,
+ *    src/components/ui/Button.vue:147 `background: var(--accent-active)` —
+ *    the pressed solid button, whose foreground is `--text-on-accent` — and
+ *    nowhere as ink, so the pair the eye actually sees is bound there
+ *    (measured 5.25:1) rather than by a foreground sweep the token never
+ *    enters [S-themes-008, finding themes-037]. The retired carve-out's
+ *    number is not dropped: the fill law re-pins it as a tripwire, so a
+ *    palette lift that WOULD clear AA as foreground reddens that test and
+ *    sends the ink back into the sweep as positive law.
  *  - `--accent-ring` is the sole desktop focus cue (the ui paints it as
  *    `box-shadow: 0 0 0 Npx var(--accent-ring)` after `outline: none`).
  *    Composited on every ground it is painted on, it must reach the 3:1 WCAG
@@ -106,7 +120,7 @@ final class TokenContrastTest extends TestCase
      * @var array<string, int>
      */
     private const TOKEN_COUNTS = [
-        'obsidian-flame' => 31,
+        'obsidian-flame' => 32,
     ];
 
     /**
@@ -122,16 +136,53 @@ final class TokenContrastTest extends TestCase
      * testStatedNotPinnedExclusionsRemainBelowTheFloor reddens the moment
      * the arithmetic changes so the carve-out must be re-decided.
      *
+     * The --accent-active row that used to sit here is retired [S-themes-008,
+     * finding themes-037]: the token is never painted as foreground by the
+     * shipped ui, so grading it against the text floor measured a pair that
+     * does not exist. testAccentActiveIsGradedAsAButtonFillWithItsForeground
+     * HypotheticalPinned carries the duty now, and still pins 4.11:1.
+     *
      * @var array<string, array<string, array<string, float>>>
      */
     private const STATED_NOT_PINNED = [
         'obsidian-flame' => [
-            '--surface-3' => ['--text-faint' => 4.14, '--accent-active' => 4.11],
+            '--surface-3' => ['--text-faint' => 4.14],
         ],
     ];
 
-    /** Inks swept against every ground by the body-ink law. */
-    private const BODY_AND_ACCENT_INKS = ['--text', '--text-muted', '--accent', '--accent-hover', '--accent-active'];
+    /**
+     * Deutan separation floor for the emphasis tier [S-themes-008, finding
+     * themes-027]. The shipped --accent-text #ffe4d6 cleared AA everywhere yet
+     * measured 1.02:1 from --text — a raw deltaE76 of 9.1, ~10.4 under a
+     * deuteranopia projection: the peach and the warm off-white are the same
+     * lightness, separated only by a hue the projection partly collapses.
+     * Contrast alone cannot fix that class of gap, so the floor is a colour
+     * distance in the simulated space.
+     */
+    private const DEUTAN_DELTA_E_FLOOR = 20.0;
+
+    /**
+     * Inks swept against every ground by the body-ink law.
+     *
+     * --accent-active left this list [S-themes-008, finding themes-037]: the
+     * ui paints it only as a button background, so it is graded as a fill by
+     * its own law below rather than carved out of a foreground sweep here.
+     */
+    private const BODY_AND_ACCENT_INKS = ['--text', '--text-muted', '--accent', '--accent-hover'];
+
+    /**
+     * The solid-button fills that carry --text-on-accent as their ink, in ramp
+     * order (phlix-ui src/components/ui/Button.vue:142-147).
+     */
+    private const ACCENT_FILL_ROLES = ['--accent-active', '--accent', '--accent-hover'];
+
+    /**
+     * --accent-active's measured ratio against the tightest ground, kept as a
+     * tripwire by the fill law: the value is stated-not-pinned in the sense
+     * that no shipped flow paints this ink on that ground, and the pin goes
+     * red if a future palette edit moves the number in either direction.
+     */
+    private const ACCENT_ACTIVE_FOREGROUND_PIN = 4.11;
 
     /**
      * Boundary roles swept against every ground by the boundary law.
@@ -244,6 +295,129 @@ final class TokenContrastTest extends TestCase
                     )
                 );
             }
+        }
+    }
+
+    #[Test]
+    public function testAccentTextStaysSeparableFromBodyTextUnderDeuteranopia(): void
+    {
+        // themes-027 cure [S-themes-008]: AA says the emphasis tier is
+        // readable; it says nothing about whether it reads as EMPHASIS. The
+        // old #ffe4d6 sat 1.02:1 from --text with a deutan deltaE76 near 10,
+        // so the two tiers collapsed into one light for a deuteranopic viewer.
+        // The separation is asserted as CIE76 deltaE over the Machado (2009)
+        // severity-1.0 deutan projection of both inks — the ground a deutan
+        // reader actually sees — and the raw (unsimulated) distance must clear
+        // the same floor, so the law cannot be satisfied by a pair that only
+        // separates after the projection blurs everything else.
+        foreach ($this->themeTokens() as $id => $tokens) {
+            foreach ([false, true] as $simulated) {
+                $emphasis = $tokens['--accent-text'];
+                $body = $tokens['--text'];
+                if ($simulated) {
+                    $emphasis = $this->deutanHex($emphasis);
+                    $body = $this->deutanHex($body);
+                }
+
+                $distance = $this->deltaE76($this->cielab($emphasis), $this->cielab($body));
+                $this->assertGreaterThan(
+                    self::DEUTAN_DELTA_E_FLOOR,
+                    $distance,
+                    sprintf(
+                        'Theme %s: --accent-text %s sits deltaE76 %.1f from --text %s%s — below the %.0f'
+                            . ' separation floor, so the emphasis tier reads as body text (themes-027)',
+                        $id,
+                        $tokens['--accent-text'],
+                        $distance,
+                        $tokens['--text'],
+                        $simulated ? ' under the deutan projection' : ' raw',
+                        self::DEUTAN_DELTA_E_FLOOR
+                    )
+                );
+            }
+        }
+    }
+
+    #[Test]
+    public function testAccentActiveIsGradedAsAButtonFillWithItsForegroundHypotheticalPinned(): void
+    {
+        // themes-037 cure [S-themes-008]: #e05520 measures 4.11:1 against
+        // --surface-3 AS IF it were foreground ink, which is why the pair sat
+        // in STATED_NOT_PINNED. It is not foreground ink anywhere: the sole
+        // consumer is phlix-ui src/components/ui/Button.vue:147, the pressed
+        // solid button's `background`, whose text is --text-on-accent. So the
+        // real pair is graded here (AA, measured 5.25:1), the ramp keeps its
+        // strict dark-to-light order so the pressed state still reads as
+        // pressed, and the 4.11 hypothetical stays pinned with the same 0.02
+        // tripwire the carve-outs use — the debt row cannot silently return,
+        // and a lift that clears the floor reddens this test to force the ink
+        // back into BODY_AND_ACCENT_INKS as positive law.
+        foreach ($this->themeTokens() as $id => $tokens) {
+            $ink = $tokens['--text-on-accent'];
+            $previous = null;
+            foreach (self::ACCENT_FILL_ROLES as $fillKey) {
+                $ratio = $this->contrastRatio($ink, $tokens[$fillKey]);
+                $this->assertGreaterThanOrEqual(
+                    self::AA_TEXT_RATIO,
+                    $ratio,
+                    sprintf(
+                        'Theme %s: --text-on-accent %s on the %s %s fill is %.2f:1 — below the 4.5:1 AA floor'
+                            . ' on the button the ui paints (Button.vue:147)',
+                        $id,
+                        $ink,
+                        $fillKey,
+                        $tokens[$fillKey],
+                        $ratio
+                    )
+                );
+
+                $luminance = $this->relativeLuminance($this->parseHex($tokens[$fillKey]));
+                if ($previous !== null) {
+                    $this->assertGreaterThan(
+                        $previous,
+                        $luminance,
+                        sprintf(
+                            'Theme %s: the accent ramp must ascend %s < %s — the pressed fill has to stay'
+                                . ' darker than the resting one',
+                            $id,
+                            self::ACCENT_FILL_ROLES[0],
+                            $fillKey
+                        )
+                    );
+                }
+
+                $previous = $luminance;
+            }
+
+            $worst = null;
+            foreach ($this->grounds($tokens) as $ground) {
+                $ratio = $this->contrastRatio($tokens['--accent-active'], $ground);
+                if ($worst === null || $ratio < $worst) {
+                    $worst = $ratio;
+                }
+            }
+
+            $this->assertLessThan(
+                self::AA_TEXT_RATIO,
+                (float) $worst,
+                sprintf(
+                    'Theme %s: --accent-active now measures %.2f:1 on its worst ground — it clears the AA'
+                        . ' foreground floor, so delete the STATED_NOT_PINNED retirement note, put the ink back'
+                        . ' into BODY_AND_ACCENT_INKS and bind it as positive law',
+                    $id,
+                    (float) $worst
+                )
+            );
+            $this->assertEqualsWithDelta(
+                self::ACCENT_ACTIVE_FOREGROUND_PIN,
+                (float) $worst,
+                0.02,
+                sprintf(
+                    'Theme %s: the documented --accent-active foreground hypothetical drifted from %.2f',
+                    $id,
+                    self::ACCENT_ACTIVE_FOREGROUND_PIN
+                )
+            );
         }
     }
 
@@ -779,6 +953,86 @@ final class TokenContrastTest extends TestCase
     private function isStatedNotPinned(string $id, string $ground, string $inkKey): bool
     {
         return isset(self::STATED_NOT_PINNED[$id][$ground][$inkKey]);
+    }
+
+    /**
+     * sRGB -> linear-light channels of a #rrggbb hex (the space a colour-
+     * vision simulation and CIELAB both live in).
+     *
+     * @return array{float, float, float}
+     */
+    private function linearize(string $hex): array
+    {
+        $out = [];
+        foreach ($this->parseHex($hex) as $channel) {
+            $srgb = $channel / 255;
+            $out[] = $srgb <= 0.04045 ? $srgb / 12.92 : (($srgb + 0.055) / 1.055) ** 2.4;
+        }
+
+        /** @var array{float, float, float} $out */
+        return $out;
+    }
+
+    /**
+     * Machado, Oliveira & Fernandes (2009) deuteranopia at severity 1.0,
+     * applied in linear light and re-encoded to sRGB — the dichromatic ground
+     * a deutan reader sees, which is where the emphasis-vs-body separation is
+     * measured (themes-027).
+     */
+    private function deutanHex(string $hex): string
+    {
+        [$r, $g, $b] = $this->linearize($hex);
+        $matrix = [
+            [0.14190, 1.10166, -0.24357],
+            [0.06831, 0.95317, -0.02149],
+            [-0.01750, 0.08935, 0.92814],
+        ];
+
+        $linear = [$r, $g, $b];
+        $rgb = [];
+        for ($i = 0; $i < 3; $i++) {
+            $channel = max(0.0, min(1.0, $matrix[$i][0] * $linear[0] + $matrix[$i][1] * $linear[1]
+                + $matrix[$i][2] * $linear[2]));
+            $srgb = $channel <= 0.0031308 ? $channel * 12.92 : 1.055 * ($channel ** (1 / 2.4)) - 0.055;
+            $rgb[] = (int) round($srgb * 255);
+        }
+
+        /** @var array{int, int, int} $rgb */
+        return $this->toHex($rgb);
+    }
+
+    /**
+     * CIE L*a*b* (D65) of a #rrggbb hex. WCAG relative luminance is blind to a
+     * hue difference; deltaE is not, which is what the separation law needs.
+     *
+     * @return array{float, float, float}
+     */
+    private function cielab(string $hex): array
+    {
+        [$r, $g, $b] = $this->linearize($hex);
+        $f = static function (float $t): float {
+            return $t > 0.008856451679 ? $t ** (1 / 3) : (7.787 * $t) + (16 / 116);
+        };
+        $fx = $f((0.4124564 * $r + 0.3575761 * $g + 0.1804375 * $b) / 0.95047);
+        $fy = $f(0.2126729 * $r + 0.7151522 * $g + 0.0721750 * $b);
+        $fz = $f((0.0193339 * $r + 0.1191920 * $g + 0.9503041 * $b) / 1.08883);
+
+        return [116.0 * $fy - 16.0, 500.0 * ($fx - $fy), 200.0 * ($fy - $fz)];
+    }
+
+    /**
+     * CIE76 distance between two L*a*b* triples.
+     *
+     * @param array{float, float, float} $first
+     * @param array{float, float, float} $second
+     */
+    private function deltaE76(array $first, array $second): float
+    {
+        return sqrt(
+            ($first[0] - $second[0]) ** 2
+            + ($first[1] - $second[1]) ** 2
+            + ($first[2] - $second[2]) ** 2
+        );
     }
 
     /**

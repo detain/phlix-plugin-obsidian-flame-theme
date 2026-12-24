@@ -36,6 +36,7 @@ final class ObsidianFlamePluginTest extends TestCase
         '--color-text-secondary' => '--text-muted',
         '--color-text-muted' => '--text-muted',
         '--color-border' => '--border',
+        '--color-error' => '--error',
     ];
 
     private ObsidianFlamePlugin $plugin;
@@ -246,7 +247,7 @@ final class ObsidianFlamePluginTest extends TestCase
     }
 
     #[Test]
-    public function testTheShippedAliasSetIsExactlyTheRatifiedSix(): void
+    public function testTheShippedAliasSetIsExactlyTheRatifiedSeven(): void
     {
         $aliases = array_values(array_filter(
             array_keys($this->tokensOfFirstPayload()),
@@ -260,7 +261,14 @@ final class ObsidianFlamePluginTest extends TestCase
         // --color-text-secondary became the sixth on exactly that licence —
         // the ui reads it fallback-less (SyncPlayPage, ParentalControlsPage,
         // UpdateAvailableBanner), and left unset it inherited midnight's
-        // #a99d8c instead of this theme's --text-muted.
+        // #a99d8c instead of this theme's muted ink. --color-error is the
+        // seventh on the same licence [S-themes-008, finding themes-027]:
+        // ParentalControlsPage.vue:968/:1116 read it fallback-less, and the
+        // host's flattening law (phlix-server src/Theming/BuiltInThemes.php
+        // :52-66) makes the midnight block's resolved literal (#ef5e57 at
+        // :306) an INDEPENDENT value, not one that follows an --error override
+        // — so the S-themes-23 re-ink left the live alias path painting the
+        // base red beside the ember accent until now.
         $this->assertSame(array_keys(self::LEGACY_ALIAS_PAIRS), $aliases);
     }
 

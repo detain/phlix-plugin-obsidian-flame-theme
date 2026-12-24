@@ -11,13 +11,23 @@ Obsidian Flame extends the built-in `midnight` theme, layering a rich obsidian p
 ### Accent Colors (Ember Orange)
 - **Primary Accent**: `#ff6b35` — ember orange
 - **Accent Hover**: `#ff8c5a`
-- **Accent Active**: `#e05520`
+- **Accent Active**: `#e05520` — fill-only: the shipped ui paints it nowhere
+  as ink (its sole consumer is the pressed solid button's background,
+  `Button.vue:147`), so the contrast twin grades it as a FILL against
+  `--text-on-accent` (5.25:1) instead of carrying the old foreground
+  carve-out [S-themes-008]
 - **Accent Soft**: `rgba(255, 107, 53, 0.12)`
 - **Accent Ring**: `rgba(255, 107, 53, 0.65)` — focus ring ≥3:1 on every ground
-- **Accent Text**: `#ffe4d6` — the accent hue used *as foreground* (text and
-  icons on the dark grounds; AA ≥4.5:1 there, measured 16.57:1 on `--bg`). Not
-  the ink on accent fills — that is `--text-on-accent` (the inverse roles,
-  family-cohort confusion guard).
+- **Accent Text**: `#ffc299` — the accent hue used *as foreground* (text and
+  icons on the dark grounds; AA ≥4.5:1 there, measured 12.85:1 on `--bg`,
+  tightest 10.04:1 on `--surface-3`). Not the ink on accent fills — that is
+  `--text-on-accent` (the inverse roles, family-cohort confusion guard). The
+  re-ink from #ffe4d6 [S-themes-008, finding themes-027]: the old tint cleared
+  AA but sat 1.02:1 from `--text` with a deutan deltaE76 near 10 — one
+  lightness separated only by hue, so the emphasis tier collapsed into body
+  text for a deuteranopic reader. The new ember peach measures deltaE76 31.6
+  raw / 24.1 under the Machado severity-1.0 deutan projection against `--text`,
+  and `tests/TokenContrastTest.php` pins both numbers as law (floor 20).
 
 ### Status Colors
 - **Error**: `#ef5365` — re-inked crimson: midnight's inherited red sat 13.3
@@ -25,6 +35,11 @@ Obsidian Flame extends the built-in `midnight` theme, layering a rich obsidian p
   [S-themes-23]); the pair now measures 1.215:1 at a 23.0-degree gap
 - **Error Background**: `rgba(239, 83, 101, 0.16)` — chip tint, re-hued to
   follow the new ink at the base's 0.16 alpha
+- **Error Alias**: `--color-error` `#ef5365` — the legacy name ships mirrored
+  byte-exactly [S-themes-008, finding themes-027]: the SPA reads it
+  fallback-less (ParentalControlsPage) and the host flattens payloads, so an
+  omitted alias keeps midnight's #ef5e57 — the very salmon the re-ink retires
+  — beside the ember accent
 - The success, warning and info roles are inherited from midnight unchanged.
   All three clear the 4.5:1 AA floor on every ground and chip the ui paints
   (worst ground: success 6.95, warning 7.28, info 6.04), and `--info` sits
@@ -163,7 +178,8 @@ The theme provides CSS custom properties (tokens) that can be referenced in your
 
 The payload also carries the live half of the legacy `--color-*` alias family
 (`--color-bg`, `--color-surface`, `--color-text`, `--color-text-secondary`,
-`--color-text-muted`, `--color-border`), each set explicitly to the same value
+`--color-text-muted`, `--color-border`, `--color-error`), each set explicitly to
+the same value
 as the modern token it mirrors (`--color-text-secondary` and
 `--color-text-muted` both mirror `--text-muted`): theme payloads are flattened
 by the host, which loses CSS's `var()` following, so a theme that overrides one
@@ -176,9 +192,12 @@ than this theme's muted ink. The 12 zero-consumer aliases
 warning,info}-bg`) are omitted on purpose — nothing in the shipped SPA reads
 them. If you fork this theme, keep the habit: only add an alias you can point
 at a real `var()` consumer. Of the status roles only --error needed a
-re-ink [S-themes-23]; the rest stay inherited from `midnight`. The four live
-status aliases are still not shipped here: they resolve through the base's
-`var()` definitions, so they follow the re-inked hex automatically.)
+re-ink [S-themes-23]; the rest stay inherited from `midnight`. The error ink
+ships in both halves — `--error` and the live `--color-error` alias, mirrored
+byte-exactly [S-themes-008] — because flattening loses CSS's `var()` following
+and the host's wire map keeps an omitted alias at the base's literal; the
+success/warning/info aliases stay inherited, and their modern tokens are not
+overridden here, so nothing strands.)
 
 ## Development
 

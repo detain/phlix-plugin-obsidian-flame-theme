@@ -7,6 +7,36 @@ sample theme is the reference holder of this history surface — so every later
 change in this repo has a readable home beyond the git log.
 
 ## [Unreleased]
+### S-themes-008 — Error re-ink finished in the alias; --accent-text separated from --text; --accent-active debt retired (2026-12-24)
+
+Findings themes-027 and themes-037 (obsidian rows). (1) The themes-032 re-ink
+was half-shipped: `--error` moved to #ef5365 but the live legacy alias
+`--color-error` stayed unset, and the host flattens payloads
+(phlix-server `BuiltInThemes` :52-66 — `var()` following is lost; the
+`ThemeSourceRegistry::resolveTokens` wire map merges literals), so
+phlix-ui's fallback-less reads (ParentalControlsPage.vue:968/:1116) still
+painted midnight's #ef5e57 beside the ember accent. The seventh alias now
+ships mirrored byte-exactly; `LEGACY_ALIAS_PAIRS` and the exact-set law
+(`testTheShippedAliasSetIsExactlyTheRatifiedSix` → `...Seven`) follow.
+(2) `--accent-text` #ffe4d6 cleared AA on every ground yet sat 1.02:1 from
+`--text` #f0ebe4 — deltaE76 9.1 raw, ~10.4 under a deuteranopia projection:
+one lightness separated only by a hue the projection partly collapses.
+Re-inked to #ffc299: deltaE76 31.6 raw / 24.1 under the Machado (2009)
+severity-1.0 deutan matrix the new twin law applies (floor 20, asserted on
+both the simulated and the raw pair), AA kept on every ground with its
+tightest pair 10.04:1 on `--surface-3`. (3) The `--accent-active` #e05520
+4.11:1 `STATED_NOT_PINNED` debt row is retired by the background-only
+evidence the finding names: the token's sole consumer is
+phlix-ui/src/components/ui/Button.vue:147, the pressed solid button's
+`background`, so `testAccentActiveIsGradedAsAButtonFillWithItsForegroundHyp
+otheticalPinned` grades the pair the eye actually sees (`--text-on-accent`
+on the fill, 5.25:1), pins the ramp's strict dark-to-light order, and keeps
+the 4.11 hypothetical as a 0.02 tripwire — a lift that would clear the
+foreground floor reddens that test and sends the ink back into the sweep as
+positive law. No silent carry-over. `TOKEN_COUNTS` re-pinned 31 → 32 from
+the measured red (goldens red-first: the new laws failed before the palette
+moved).
+
 ### S-themes-23 — Status-vs-accent parity law; --error re-inked off the ember collision (2026-12-10)
 
 Owner ruling option A (cure the values). Finding themes-032 named this theme's

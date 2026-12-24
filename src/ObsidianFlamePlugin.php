@@ -21,8 +21,10 @@ use Psr\Container\ContainerInterface;
  * A dark theme with ember orange accents against deep obsidian backgrounds.
  * Extends the built-in `midnight` theme, layering the obsidian palette over
  * the base's semantic tokens; among the status colors only --error and
- * --error-bg are re-inked (the themes-032 accent collision), while the
- * success/warning/info roles stay inherited from midnight.
+ * --error-bg are re-inked (the themes-032 accent collision) and both halves
+ * of that pair ship, with the live --color-error alias set to the re-inked
+ * crimson [S-themes-008], while the success/warning/info roles stay inherited
+ * from midnight.
  *
  * @package Phlix\ObsidianFlame
  * @since 1.0.0
@@ -91,7 +93,21 @@ final class ObsidianFlamePlugin implements LifecycleInterface, ThemeSourceInterf
                     // every painted ground (tightest: 3.11 on --surface-3);
                     // the old 0.45 sat at 2.20 — focus was barely perceivable.
                     '--accent-ring' => 'rgba(255, 107, 53, 0.65)',
-                    '--accent-text' => '#ffe4d6',
+                    // The accent hue used AS FOREGROUND. The old #ffe4d6
+                    // cleared AA on every ground (16.57 on --bg) yet sat
+                    // 1.02:1 from --text #f0ebe4 — deltaE76 9.1 raw, 10.4
+                    // under the reviewer's deutan projection (5.1 under the
+                    // Machado severity-1.0 matrix the twin applies: the two
+                    // simulations disagree on how far the pair collapses, and
+                    // both land far below the floor). One lightness with only
+                    // a hue between them, so the emphasis tier stopped reading
+                    // as emphasis for a deuteranopic eye [S-themes-008,
+                    // finding themes-027]. #ffc299 keeps the ember peach and
+                    // adds the chroma the tier needs: deltaE76 31.6 raw /
+                    // 24.1 deutan against --text, and AA on every ground with
+                    // its tightest pair on --surface-3 at 10.04:1 (12.85 on
+                    // --bg). The twin pins both halves of that law.
+                    '--accent-text' => '#ffc299',
 
                     // Status ink — the ember accent collides with midnight's
                     // inherited red, so --error is re-inked [S-themes-23,
@@ -173,6 +189,18 @@ final class ObsidianFlamePlugin implements LifecycleInterface, ThemeSourceInterf
                     '--color-text-secondary' => '#a69e96',
                     '--color-text-muted' => '#a69e96',
                     '--color-border' => '#2a2328',
+                    // The seventh alias, and the half of the themes-032
+                    // re-ink this payload had left behind [S-themes-008,
+                    // finding themes-027]: phlix-ui reads var(--color-error)
+                    // fallback-less (ParentalControlsPage.vue:968 and :1116),
+                    // and the host's wire map (ThemeSourceRegistry::
+                    // resolveTokens) merges literal values along the extends
+                    // chain — so an alias this payload omits never follows
+                    // the override above, it stays midnight's #ef5e57, the
+                    // very salmon the cure exists to retire, painted beside
+                    // the ember accent. Flattening loses CSS's var()
+                    // following: an override moves both halves.
+                    '--color-error' => '#ef5365',
                 ],
             ],
         ];
