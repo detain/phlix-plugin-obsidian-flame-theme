@@ -7,6 +7,34 @@ sample theme is the reference holder of this history surface — so every later
 change in this repo has a readable home beyond the git log.
 
 ## [Unreleased]
+### obsidian85 — PHP 8.5 compatibility wave: verified, no code change needed (2026-12-27)
+
+Owner ruling 2026-12-27 put every phlix repo through a PHP 8.5 compatibility
+wave. The audit outcome for this plugin is **already compatible**:
+`composer.json` declares `"php": ">=8.3"` with an open ceiling and no
+`config.platform` pin, the committed lock's platform clause is `php >=8.3`
+(`composer validate` passes), and `.github/workflows/test.yml` has carried the
+8.5 matrix leg since before the wave (file last touched at `74b5ed1`,
+2026-12-10) — so no constraint or source edit was required. But the wave owes
+a record tying the green gates to a change, and the lane's original evidence
+lived only under `/tmp/px-85-phlix-plugin-obsidian-flame-theme/`, unreadable
+to the review panel's workspace-confined grant (findings `wave-no-commit`,
+diff_skeptic, and the matrix_skeptic twin of spectral-dusk's M1: "the lane ran
+green gates but left no artifact tying them to a change"). This entry plus the
+tracked `.px-gate-logs/README.md` mirror are that record.
+
+Full gate battery re-run on both runtimes at tip `83dac89` (logs under
+`/tmp/px-85-cure-obsidian-flame-theme/`, mirrored untracked into
+`.px-gate-logs/` under the `*.log` rule added to `.gitignore` by the same
+cure, family convention): `composer install` from the committed lock a no-op
+and `composer check-platform-reqs` all-success under PHP 8.5.14; PHPUnit
+12.5.50 **61 tests / 1996 assertions OK** on both 8.3.38 and 8.5.14; PHPStan
+`[OK] No errors` on both (the 8.3 log additionally carries an environment-only
+`phpstan_turbo` extension-version NOTE — the accelerator stays inactive and
+analysis is unaffected, which explains the log-size asymmetry the review
+flagged); PHPCS exit 0 on both. Reproduces the wave lane's 19:47 results
+independently.
+
 ### S-themes-008 — Error re-ink finished in the alias; --accent-text separated from --text; --accent-active debt retired (2026-12-24)
 
 Findings themes-027 and themes-037 (obsidian rows). (1) The themes-032 re-ink
