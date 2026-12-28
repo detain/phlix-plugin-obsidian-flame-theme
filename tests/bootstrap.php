@@ -28,9 +28,14 @@ declare(strict_types=1);
  * are byte-identical across every theme plugin repo. Whenever the real host
  * contract IS available — Composer-supplied `phlix-shared`, a server
  * checkout, or a sibling `phlix-server` clone — the comment-stripped parity
- * check at the bottom of this file pins the stub against it and fails loud
- * on drift, so a host contract change cannot leave sibling suites green
- * against a stale copy.
+ * check at the bottom of this file pins the stub against it. Since
+ * S-themes-002 the verdict is stamp-only: drift no longer throws at load
+ * (a bootstrap throw ERRORs every test in the suite before any assertion
+ * can name the cause — the exact local-red/CI-green asymmetry finding
+ * phlix-themes-002 is about). A drifted pin is recorded here and
+ * `ArcticJadePluginTest` turns the record into an ordinary failing test
+ * that names the re-port duty, so a host contract change still cannot
+ * leave sibling suites green against a stale copy.
  */
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -73,20 +78,23 @@ function phlixThemeStubNormalizedCode(string $file): string
 }
 
 /**
- * Fail loud when a dev-stub is no longer comment-stripped-identical to the
- * real host contract it stands in for.
+ * Whether a dev-stub is still comment-stripped-identical to the real host
+ * contract it stands in for.
  *
  * @param string $stubFile  Path to this repo's dev-stub copy.
  * @param string $hostFile  Path to the authoritative host definition.
- * @param string $fqcn      Contract name for the error message.
+ * @param string $fqcn      Contract name for the skip report.
  *
- * @return void
+ * @return bool True when the stub matches the host. An unreadable file is
+ *              reported on STDERR and also answers true — nothing was
+ *              pinned, but that is the only place silence is honest, and
+ *              it must not be laundered into a drift verdict.
  */
 function phlixThemeStubAssertParity(
     string $stubFile,
     string $hostFile,
     string $fqcn
-): void {
+): bool {
     $stubCode = phlixThemeStubNormalizedCode($stubFile);
     $hostCode = phlixThemeStubNormalizedCode($hostFile);
     if ($stubCode === '' || $hostCode === '') {
@@ -97,17 +105,50 @@ function phlixThemeStubAssertParity(
             "phlix dev-stub law: could not read '$stubFile' or "
                 . "'$hostFile'; parity check skipped.\n"
         );
-        return;
+        return true;
     }
-    if ($stubCode !== $hostCode) {
-        throw new RuntimeException(
-            "Dev-stub drift: $stubFile is no longer byte-compatible "
-                . "(comments stripped) with the host contract $fqcn in "
-                . "$hostFile. Re-port the stub from the host definition "
-                . 'and re-sync every theme plugin repo in the family '
-                . '(S-themes-13 law).'
-        );
+    return $stubCode === $hostCode;
+}
+
+/**
+ * Assert stub parity AND record the verdict for the suite to enforce.
+ *
+ * S-themes-002 stamp-only law: a mismatch is collected instead of thrown,
+ * so the load never ERRORs the suite; `phlixThemeStubDrift()` hands the
+ * record to `ArcticJadePluginTest`, which reddens it as an ordinary
+ * failing test naming the re-port duty.
+ *
+ * @return bool The parity verdict (drift is recorded on the way out).
+ */
+function phlixThemeStubPin(
+    string $stubFile,
+    string $hostFile,
+    string $fqcn
+): bool {
+    $inSync = phlixThemeStubAssertParity($stubFile, $hostFile, $fqcn);
+    if (!$inSync) {
+        /** @var array<string, string> $drift */
+        $drift = $GLOBALS['phlixThemeStubDrift'] ?? [];
+        $drift[$fqcn] = $stubFile;
+        $GLOBALS['phlixThemeStubDrift'] = $drift;
     }
+    return $inSync;
+}
+
+/**
+ * Host contracts whose dev-stub was pinned out of sync at bootstrap load.
+ *
+ * @return array<string, string> FQCN => the stale stub file. Empty where
+ *                               every pinned stub matched — and where the
+ *                               host was unreachable (isolated CI): nothing
+ *                               was pinned, which is why the suite's stamp
+ *                               test, not this record, holds that door.
+ */
+function phlixThemeStubDrift(): array
+{
+    /** @var array<string, string> $drift */
+    $drift = $GLOBALS['phlixThemeStubDrift'] ?? [];
+    return $drift;
 }
 
 $phlixThemeStubDir = dirname(__DIR__) . '/dev-stubs';
@@ -117,7 +158,7 @@ if (interface_exists(\Phlix\Shared\Plugin\LifecycleInterface::class)) {
         \Phlix\Shared\Plugin\LifecycleInterface::class
     ))->getFileName();
     if (is_string($phlixThemeHostFile)) {
-        phlixThemeStubAssertParity(
+        phlixThemeStubPin(
             $phlixThemeStubDir . '/LifecycleInterface.php',
             $phlixThemeHostFile,
             'Phlix\Shared\Plugin\LifecycleInterface'
@@ -132,7 +173,7 @@ if (interface_exists(\Phlix\Theming\ThemeSourceInterface::class)) {
         \Phlix\Theming\ThemeSourceInterface::class
     ))->getFileName();
     if (is_string($phlixThemeHostFile)) {
-        phlixThemeStubAssertParity(
+        phlixThemeStubPin(
             $phlixThemeStubDir . '/ThemeSourceInterface.php',
             $phlixThemeHostFile,
             'Phlix\Theming\ThemeSourceInterface'
@@ -150,7 +191,7 @@ if (interface_exists(\Phlix\Theming\ThemeSourceInterface::class)) {
     ];
     foreach ($phlixThemeHostCandidates as $phlixThemeCandidate) {
         if (is_file($phlixThemeCandidate)) {
-            phlixThemeStubAssertParity(
+            phlixThemeStubPin(
                 $phlixThemeStubDir . '/ThemeSourceInterface.php',
                 $phlixThemeCandidate,
                 'Phlix\Theming\ThemeSourceInterface'
