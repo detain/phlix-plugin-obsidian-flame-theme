@@ -39,3 +39,11 @@ coverage/
 # only .px-gate-logs/README.md is tracked, so the tree stays clean while the
 # review panel can read the gate output inside its workspace-confined grant.
 *.log
+
+# Per-checkout agent tooling and state — never part of a plugin package.
+# Family-uniform posture per phlix-themes::S-themes-014 (sample precedent).
+.caliber/
+.claude/
+.opencode/
+.remember/
+CALIBER_LEARNINGS.md
