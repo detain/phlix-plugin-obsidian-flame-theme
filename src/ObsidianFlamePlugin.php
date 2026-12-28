@@ -89,10 +89,15 @@ final class ObsidianFlamePlugin implements LifecycleInterface, ThemeSourceInterf
                     '--accent-hover' => '#ff8c5a',
                     '--accent-active' => '#e05520',
                     '--accent-soft' => 'rgba(255, 107, 53, 0.12)',
-                    // 0.65 clears WCAG 1.4.11's 3:1 non-text minimum against
-                    // every painted ground (tightest: 3.11 on --surface-3);
-                    // the old 0.45 sat at 2.20 — focus was barely perceivable.
-                    '--accent-ring' => 'rgba(255, 107, 53, 0.65)',
+                    // 0.72 clears WCAG 1.4.11's 3:1 non-text minimum across
+                    // the full cross-adjacency matrix (worst 3.17:1 painted
+                    // on --bg against adjacent --surface-3; same-ground
+                    // tightest 3.51 on --surface-3). The 0.65 held same-
+                    // ground (3.11 tightest) but dragged 2.72:1 off-
+                    // diagonal; the lift is owner-ruled n23
+                    // (phlix-themes::S-themes-004, 2026-12-28). The pre-0.65
+                    // 0.45 sat at 2.20 — focus was barely perceivable.
+                    '--accent-ring' => 'rgba(255, 107, 53, 0.72)',
                     // The accent hue used AS FOREGROUND. The old #ffe4d6
                     // cleared AA on every ground (16.57 on --bg) yet sat
                     // 1.02:1 from --text #f0ebe4 — deltaE76 9.1 raw, 10.4

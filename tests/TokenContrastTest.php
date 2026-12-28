@@ -64,7 +64,8 @@ use RuntimeException;
  *  - `--accent-ring` is the sole desktop focus cue (the ui paints it as
  *    `box-shadow: 0 0 0 Npx var(--accent-ring)` after `outline: none`).
  *    Composited on every ground it is painted on, it must reach the 3:1 WCAG
- *    1.4.11 non-text minimum against its own ground; the same-ground law below is the binding bar for this palette.
+ *    1.4.11 non-text minimum against its own ground; the full adjacency
+ *    matrix below binds it against every adjacent ground.
  *
  * Boundary roles carry their own law [S-themes-22]. WCAG 1.4.11 asks 3:1
  * for UI-component boundaries, but phlix-ui src/tokens/contrast.test.ts
@@ -92,11 +93,11 @@ use RuntimeException;
  * contract lives in phlix-tokens src/css/colors.css and the web-side twin of
  * these laws lives in phlix-ui src/tokens/contrast.test.ts — this file is the
  * PHP-side reconciliation twin; a law moved here should move there too.
- * Cross-adjacency ring law (every painted ground against every adjacent
- * ground) is NOT asserted on this palette: the flame ring's elevation
- * span drags the off-diagonal to 2.72:1 (painted on --bg, adjacent
- * --surface-3). The cure is a token-value lift, which is owner-gated;
- * the same-ground law below is the binding bar [S-themes-08].
+ * The FULL cross-adjacency form of the ring law (every painted ground
+ * against every adjacent ground) is asserted below [S-themes-08]: the
+ * ring alpha was lifted to 0.72 under owner ruling n23
+ * (phlix-themes::S-themes-004, 2026-12-28); worst 3.17:1 painted on
+ * --bg against adjacent --surface-3.
  *
  * Values are parsed from providedThemes() so the law follows the palette;
  * it is not a duplicated constant table. The WCAG 1.4.3 math is recomputed
@@ -621,6 +622,43 @@ final class TokenContrastTest extends TestCase
                         $ratio
                     )
                 );
+            }
+        }
+    }
+
+    #[Test]
+    public function testAccentRingMeetsNonTextMinimumUnderEveryAdjacency(): void
+    {
+        // The full adjacency matrix [S-themes-08]: the focus cue can be
+        // painted on any ground while its neighbour is any other ground, so
+        // every painted state must clear the 3:1 non-text floor against
+        // every adjacent ground — composited, as painted.
+        foreach ($this->themeTokens() as $id => $tokens) {
+            $ring = $this->parseRgba($tokens['--accent-ring']);
+            $rgb = [];
+            foreach ($this->grounds($tokens) as $name => $hex) {
+                $rgb[$name] = $this->parseHex($hex);
+            }
+
+            foreach ($rgb as $name => $ground) {
+                $painted = $this->compositeOver($ring, $ground);
+                foreach ($rgb as $adjacentName => $adjacent) {
+                    $ratio = $this->contrastRatioRgb($painted, $adjacent);
+                    $this->assertGreaterThanOrEqual(
+                        self::NON_TEXT_RATIO,
+                        $ratio,
+                        sprintf(
+                            'Theme %s: --accent-ring %s painted on %s is'
+                            . ' %.2f:1 against adjacent %s — below the 3:1'
+                            . ' non-text floor',
+                            $id,
+                            $tokens['--accent-ring'],
+                            $name,
+                            $ratio,
+                            $adjacentName
+                        )
+                    );
+                }
             }
         }
     }

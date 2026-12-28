@@ -17,7 +17,7 @@ Obsidian Flame extends the built-in `midnight` theme, layering a rich obsidian p
   `--text-on-accent` (5.25:1) instead of carrying the old foreground
   carve-out [S-themes-008]
 - **Accent Soft**: `rgba(255, 107, 53, 0.12)`
-- **Accent Ring**: `rgba(255, 107, 53, 0.65)` — focus ring ≥3:1 on every ground
+- **Accent Ring**: `rgba(255, 107, 53, 0.72)` — focus ring ≥3:1 on every ground and under every adjacency (worst 3.17:1 painted on `--bg` against adjacent `--surface-3`)
 - **Accent Text**: `#ffc299` — the accent hue used *as foreground* (text and
   icons on the dark grounds; AA ≥4.5:1 there, measured 12.85:1 on `--bg`,
   tightest 10.04:1 on `--surface-3`). Not the ink on accent fills — that is
